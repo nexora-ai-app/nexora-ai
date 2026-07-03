@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -7,7 +7,7 @@ import {
   ActivityIndicator,
   Platform,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, Redirect } from "expo-router";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,11 +26,16 @@ export default function Welcome() {
   const { user, loading, loginGoogle } = useAuth();
   const { t } = useI18n();
 
-  useEffect(() => {
-    if (!loading && user) {
-      router.replace("/(tabs)");
-    }
-  }, [user, loading, router]);
+  if (loading) {
+    return (
+      <View style={styles.loadingRoot}>
+        <ActivityIndicator color={Theme.colors.brand} size="large" />
+      </View>
+    );
+  }
+
+  // Declarative redirect after login — avoids useEffect race with render cycle
+  if (user) return <Redirect href="/(tabs)" />;
 
   const onGoogle = async () => {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -45,14 +50,6 @@ export default function Welcome() {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push("/auth/login");
   };
-
-  if (loading) {
-    return (
-      <View style={styles.loadingRoot}>
-        <ActivityIndicator color={Theme.colors.brand} size="large" />
-      </View>
-    );
-  }
 
   return (
     <View style={styles.root} testID="welcome-screen">

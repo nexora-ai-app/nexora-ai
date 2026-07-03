@@ -129,12 +129,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
-    try {
-      if (token) await api("/auth/logout", { method: "POST" }, token);
-    } catch {}
+    // 1) Fire-and-forget backend session invalidation
+    const currentToken = token;
+    if (currentToken) {
+      api("/auth/logout", { method: "POST" }, currentToken).catch(() => {});
+    }
+    // 2) Clear storage BEFORE state, so any race-condition reads see cleared token
     await tokenStorage.clear();
-    setUser(null);
+    // 3) Batch state resets — token first so in-flight fetches fail-fast to 401
     setToken(null);
+    setUser(null);
   };
 
   // Handle web session_id on mount (cold start)

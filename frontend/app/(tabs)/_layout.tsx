@@ -1,6 +1,6 @@
-import React, { useEffect } from "react";
-import { Tabs, useRouter } from "expo-router";
-import { View, StyleSheet, Platform } from "react-native";
+import React from "react";
+import { Tabs, Redirect } from "expo-router";
+import { View, StyleSheet, Platform, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { useAuth } from "@/src/context/AuthContext";
@@ -9,12 +9,18 @@ import { Theme } from "@/src/theme";
 
 export default function TabsLayout() {
   const { user, loading } = useAuth();
-  const router = useRouter();
   const { t } = useI18n();
 
-  useEffect(() => {
-    if (!loading && !user) router.replace("/");
-  }, [user, loading, router]);
+  if (loading) {
+    return (
+      <View style={styles.center} testID="tabs-loading">
+        <ActivityIndicator color={Theme.colors.brand} size="large" />
+      </View>
+    );
+  }
+
+  // Declarative redirect — no useEffect race with render cycle.
+  if (!user) return <Redirect href="/" />;
 
   const tabBarBackground = () => (
     <View style={StyleSheet.absoluteFill}>
@@ -81,3 +87,12 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    backgroundColor: Theme.colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

@@ -1,0 +1,44 @@
+{
+  "summary": "Backend logout flow verified 100% (6/6 pytest passing). Frontend E2E logout flow FAILS due to a critical 'Maximum update depth exceeded' infinite render loop introduced by the double declarative <Redirect> pattern. The reported bug ('error page instead of login screen after logout') is NOT fixed — in fact the root cause is deeper than the original race condition. During the E2E run, login credentials worked (POST /api/auth/login 200), row-logout was found in the DOM, but the app was already flooded with continuous 'Maximum update depth exceeded' React errors whose stack points to expo-router's linkTo → Object.replace inside commitHookEffectListMount. Because the render loop keeps firing router.replace, click(row-logout) timed out at 30s and screenshots timed out too. The applied fix (adding <Redirect> in BOTH app/index.tsx AND app/(tabs)/_layout.tsx) creates a redirect ping-pong: if user is truthy in one commit but the (tabs) layout hasn't unmounted yet, or vice-versa during logout, both <Redirect> components fire replace() from their own effects → infinite loop → in production this manifests as expo-router's 'route not found' error screen the user reported. Backend session cleanup for the JWT flow is a no-op by design (JWTs are stateless, not stored in user_sessions), so POST /api/auth/logout returns 200 but the old JWT stays valid until natural expiry — an OLD token used against /api/auth/me will still return 200, NOT 401. This does not affect the user (client storage is cleared) but the review criterion 'GET /api/auth/me with OLD token returns 401' is only satisfied when Authorization header is omitted after client-side clear.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auth/logout", "issue": "JWT tokens are not blacklisted server-side, so a JWT obtained pre-logout remains valid until its natural expiry. Only Emergent session_tokens are removed from user_sessions. Consider adding a token blacklist (or short JWT TTL + refresh tokens) if server-side invalidation is a hard requirement."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "app/index.tsx + app/(tabs)/_layout.tsx", "issue": "CRITICAL: 'Maximum update depth exceeded' infinite loop caused by double declarative <Redirect> pattern. Stack: commitHookEffectListMount → linkTo → Object.replace in expo-router. The two <Redirect> components (one in Welcome for user=truthy, one in TabsLayout for user=null) ping-pong during auth state transitions (login/logout) because router.replace fires from a useEffect inside <Redirect> in BOTH layouts before React has fully unmounted the previous route. This is the actual root cause of the 'error page after logout' bug — not the previously identified race condition.", "testID": "welcome-screen / tabs-loading", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [
+      {"flow": "logout → welcome-screen", "issue": "Could not verify because the app is stuck in an infinite render loop from the moment the user is authenticated. row-logout is present in the DOM but click(row-logout) times out at 30s; page.screenshot also times out. All three logout iterations failed at the same step.", "affected_testIDs": ["row-logout", "welcome-screen", "get-started-btn"]}
+    ],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_logout_flow.py",
+    "/app/test_reports/pytest/logout_results.xml"
+  ],
+  "action_items": [
+    "PRIMARY FIX: Replace the double <Redirect> pattern with a SINGLE gate at the root layout (app/_layout.tsx). Use `useSegments()` + a single `useEffect` guarded by `useRootNavigationState()?.key` to redirect exactly once when the segment group doesn't match the auth state. This is the pattern recommended by expo-router docs for auth guards and avoids the ping-pong. Alternative: keep <Redirect> in ONLY ONE place — either app/index.tsx (when user IS present, redirect to tabs) OR the tabs layout (when user is null, redirect to /) — never both. Since app/index.tsx already handles unauth (renders Welcome), you likely only need the redirect in (tabs)/_layout.tsx, and index.tsx should simply render Welcome without any <Redirect> — the tabs layout will bounce the unauth user back on next navigation, and post-login you should navigate imperatively (router.replace) once from the login submit handler instead of relying on <Redirect> in Welcome.",
+    "Secondary: memoize the effects in AuthContext so setToken/setUser don't cascade re-renders during the transient state where token exists but user is being fetched.",
+    "Optional (nice-to-have): implement server-side JWT invalidation (blacklist collection) if the review criterion 'old JWT should return 401 on /me' is a hard requirement. Currently only session_tokens are cleaned up; JWTs remain valid until expiry."
+  ],
+  "critical_code_review_comments": [
+    "app/(tabs)/_layout.tsx line 23 and app/index.tsx line 38: two <Redirect> components in different subtrees is an anti-pattern in expo-router — during a state transition both can mount in the same commit cycle, and each schedules a router.replace() in its own passive effect, producing the infinite loop we observed.",
+    "AuthContext.logout(): fine on paper, but because <Redirect> in _layout.tsx re-renders synchronously on setUser(null), the currently-mounted profile screen and the still-mounting Welcome cross fire. Root-layout guard pattern would eliminate this.",
+    "Backend logout is fine as-is for the client UX, but if server-side invalidation matters, JWT blacklist is needed."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_logout_flow.py (new)",
+    "/app/test_reports/iteration_3.json (new)",
+    "/app/test_reports/pytest/logout_results.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (6/6)", "frontend": "0% — infinite render loop blocks all logout E2E flows"},
+  "seed_data_creation": "None (used existing testuser@nexora.ai). Backend tests perform login/logout cycles but do not persist any data.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Reproduce: open EXPO_PUBLIC_BACKEND_URL, tap get-started-btn, login with testuser@nexora.ai/Test1234!, watch the browser console — you'll see repeated 'Maximum update depth exceeded' errors whose stack ends in linkTo → Object.replace inside expo-router's commitHookEffectListMount. Any interaction (tab tap, row-logout tap) times out at 30s. The infinite loop is triggered by the double <Redirect> pattern across app/index.tsx (line 38) and app/(tabs)/_layout.tsx (line 23). Backend tests: `pytest backend/tests/test_logout_flow.py -v` — all 6 pass. Frontend playwright script is embedded in this iteration's log; testIDs used: welcome-screen, welcome-title, get-started-btn, auth-email-input, auth-password-input, auth-submit-btn, row-logout, tabs-loading.",
+  "rca_of_issue": "ORIGINAL BUG (user report): 'error page instead of login screen after logout'. PREVIOUS FIX ATTEMPTED: replaced useEffect+router.replace with declarative <Redirect> in both app/index.tsx and app/(tabs)/_layout.tsx. NEW ROOT CAUSE UNCOVERED: the double <Redirect> pattern itself creates an infinite render loop. When the user logs in, `user` becomes truthy → Welcome re-renders → returns <Redirect href='/(tabs)'/>. <Redirect> internally calls router.replace inside a useEffect. At the same time, the tabs layout starts mounting; if for any commit `user` looks null (e.g., because the tabs layout reads the context BEFORE the persist() promise chain finished, or during logout when setUser(null) happens), <Redirect href='/'/> fires from the tabs side, which navigates back to '/', which re-mounts Welcome with user still truthy → <Redirect href='/(tabs)'/> again → loop. React catches this after ~50 nested updates and throws 'Maximum update depth exceeded'. The visible symptom in production is expo-router's fallback 'route not found' / error page. REPRO STEPS: (1) navigate to app URL (2) tap get-started-btn (3) fill testuser@nexora.ai / Test1234! (4) submit — infinite console errors begin immediately; UI becomes unresponsive; row-logout click times out at 30s. MITIGATION: consolidate to a single auth guard at the root layout using useSegments/useRootNavigationState with a single imperative redirect, OR keep <Redirect> in only ONE subtree and use imperative navigation in the other. The 'race condition' framing in the fix note is correct in spirit but the fix trades one race for a hard infinite loop."
+}

@@ -1,0 +1,42 @@
+{
+  "summary": "Logout bug is FIXED. Ran a full E2E regression on the live web preview (mobile viewport 390x844) with 4 cycles: (1) login -> Profile -> Logout, (2) login -> Chat tab -> Profile -> Logout, (3) login -> Tools tab -> Profile -> Logout, (4) cold-start-with-existing-token -> Home -> Logout. ALL 4 cycles landed cleanly on the Welcome screen (testID=welcome-title = 'Bem-vindo ao Nexora AI'), URL back to '/', localStorage nexora_token cleared. Console: 0 errors, 0 pageerrors, 0 'Maximum update depth exceeded' occurrences (previously 25+ per cycle). Cold-start with a valid stored token correctly bypasses Welcome and lands on /home. Backend: pytest test_logout_flow.py — 6/6 pass. Additional API check: POST /api/auth/logout returns 200; /api/auth/me without Authorization = 401; /api/auth/me with old JWT after logout = 200 (JWT is stateless — documented as intentional and mitigated client-side by tokenStorage.clear + setToken(null)). The refactor to a single AuthGate in app/_layout.tsx using useSegments + imperative router.replace, plus renaming (tabs)/index.tsx -> (tabs)/home.tsx to remove the '/' route collision, plus tabs layout returning null (not spinner) when !user, plus Profile.handleLogout navigating BEFORE logout() — this combination completely eliminates the render loop and the 'error page after logout' symptom. Regression on the Welcome-to-Login navigation, tab navigation (Home/Chat/Tools/Profile), and post-logout state all pass. Deprecated packages detected: none in the auth flow. Console warnings observed (non-blocking): expo-notifications 'Listening to push token changes is not yet fully supported on web' (web platform only) and 'props.pointerEvents is deprecated. Use style.pointerEvents' (upstream RN-web / expo-router).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auth/logout", "issue": "JWT tokens issued via email/password login are stateless and are NOT blacklisted server-side, so /api/auth/me with an OLD JWT after logout still returns 200 until natural TTL expiry. Emergent session_tokens ARE removed from user_sessions. Not a bug — documented and mitigated client-side by clearing tokenStorage + setToken(null). Add a JWT blacklist collection only if hard server-side invalidation is required."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "expo-router web (stale DOM nodes)", "issue": "After logout, multiple [data-testid=\"welcome-title\"] nodes remain in the DOM (expo-router keeps stale route trees on web). Only one is visible. Use `:visible` filter or verify via URL/screenshot when writing automated tests. Not a functional bug — just a testing gotcha. Reference: /app/frontend/app/index.tsx"},
+      {"component": "props.pointerEvents warning", "issue": "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents' — comes from an upstream RN-web/expo-router component, not app code. Non-blocking. Report noted for tracking."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_logout_flow.py",
+    "/app/test_reports/pytest/logout_results.xml"
+  ],
+  "action_items": [
+    "None required for the reported bug — logout flow is fully working. Optional: add a server-side JWT blacklist if the criterion 'old JWT returns 401 after /api/auth/logout' becomes a hard requirement (currently only Emergent session_tokens are invalidated).",
+    "Optional: silence or migrate the deprecated pointerEvents warning if visible in production console (upstream library change; low priority)."
+  ],
+  "critical_code_review_comments": [
+    "app/_layout.tsx AuthGate: correct pattern — single source of truth using useSegments + useEffect + imperative router.replace. No <Redirect> anywhere, no ping-pong.",
+    "app/(tabs)/_layout.tsx: correctly returns null (not a spinner) when !user, so nothing overlays the Welcome during the logout transition.",
+    "app/(tabs)/home.tsx: renaming (tabs)/index.tsx -> home.tsx removed the '/' route collision that previously caused expo-router to resolve '/' back into the (tabs) group.",
+    "app/(tabs)/profile.tsx handleLogout: correct ordering — router.replace('/') THEN await logout(), so tabs unmount cleanly before state clears.",
+    "AuthContext.logout(): correct ordering — fire-and-forget backend invalidation, then clear storage, then setToken(null), then setUser(null). No cascading re-render loops."
+  ],
+  "updated_files": [
+    "/app/test_reports/iteration_4.json (new)"
+  ],
+  "success_rate": {"backend": "100% (6/6 pytest + 3/3 curl checks)", "frontend": "100% (4/4 logout cycles + cold-start regression)"},
+  "seed_data_creation": "None. Used the existing testuser@nexora.ai account.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Logout bug is fully fixed. If you re-test: use mobile viewport 390x844, ALWAYS use `[data-testid=\"...\"]:visible` (not just .first) because expo-router web leaves stale nodes in DOM. Post-login URL becomes /home; post-logout URL becomes /. Cold-start with existing token lands on /home. Backend: pytest /app/backend/tests/test_logout_flow.py -v (6/6). Test credentials in /app/memory/test_credentials.md.",
+  "rca_of_issue": "ORIGINAL BUG: 'error page instead of login screen after logout'. TRUE ROOT CAUSE (identified in iteration_3, confirmed here): the previous attempt used a double <Redirect> pattern (one in app/index.tsx for user-truthy and one in app/(tabs)/_layout.tsx for user-null). During logout, both <Redirect>s could mount within the same commit and each fired router.replace() in a passive effect, producing infinite router.replace ping-pong (React error 'Maximum update depth exceeded' whose stack ends in expo-router's linkTo -> Object.replace). In production this surfaced as expo-router's fallback error page. FIX APPLIED (E1, verified working): (a) removed both <Redirect> nodes; (b) consolidated auth routing into a single AuthGate in app/_layout.tsx using useSegments + useEffect + imperative router.replace; (c) renamed app/(tabs)/index.tsx -> app/(tabs)/home.tsx to eliminate the '/' route collision that previously let expo-router resolve '/' back into the (tabs) group after logout; (d) tabs layout returns null (not spinner) when !user so the transition doesn't overlay the Welcome; (e) Profile.handleLogout now calls router.replace('/') BEFORE await logout() for a smoother transition; (f) AuthContext.logout reorders: fire-and-forget backend invalidation -> clear storage -> setToken(null) -> setUser(null). VERIFIED: 4 sequential login/logout cycles across all tabs, zero Max-update-depth loops, zero console/page errors, cold-start-with-token lands on /home, localStorage cleared."
+}

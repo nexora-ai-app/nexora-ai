@@ -1,6 +1,6 @@
-import React from "react";
-import { Tabs, Redirect } from "expo-router";
+import React, { useEffect } from "react";
 import { View, StyleSheet, Platform, ActivityIndicator } from "react-native";
+import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { useAuth } from "@/src/context/AuthContext";
@@ -11,6 +11,9 @@ export default function TabsLayout() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
 
+  // While auth hydrates, show a spinner. Once we know the user is null (e.g.
+  // during logout transition), render nothing so the AuthGate's imperative
+  // navigation to "/" can reveal the Welcome screen without an overlay.
   if (loading) {
     return (
       <View style={styles.center} testID="tabs-loading">
@@ -18,9 +21,9 @@ export default function TabsLayout() {
       </View>
     );
   }
-
-  // Declarative redirect — no useEffect race with render cycle.
-  if (!user) return <Redirect href="/" />;
+  if (!user) {
+    return null;
+  }
 
   const tabBarBackground = () => (
     <View style={StyleSheet.absoluteFill}>
@@ -50,7 +53,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="home"
         options={{
           title: t("tab_home"),
           tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} />,

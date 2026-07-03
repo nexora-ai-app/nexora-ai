@@ -37,7 +37,7 @@ export default function LoginScreen() {
         if (!name.trim()) throw new Error("Nome obrigatório");
         await signup(email.trim(), password, name.trim());
       }
-      router.replace("/(tabs)");
+      // Navigation to /(tabs) is handled by the AuthGate in root _layout.tsx
     } catch (e: any) {
       setErr(e.message || "Erro");
     } finally {

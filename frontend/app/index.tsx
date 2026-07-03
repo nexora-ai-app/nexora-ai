@@ -7,8 +7,7 @@ import {
   ActivityIndicator,
   Platform,
 } from "react-native";
-import { useRouter, Redirect } from "expo-router";
-import { Image } from "expo-image";
+import { useRouter } from "expo-router";import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,7 +22,7 @@ const HERO =
 
 export default function Welcome() {
   const router = useRouter();
-  const { user, loading, loginGoogle } = useAuth();
+  const { loading, loginGoogle } = useAuth();
   const { t } = useI18n();
 
   if (loading) {
@@ -33,9 +32,6 @@ export default function Welcome() {
       </View>
     );
   }
-
-  // Declarative redirect after login — avoids useEffect race with render cycle
-  if (user) return <Redirect href="/(tabs)" />;
 
   const onGoogle = async () => {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

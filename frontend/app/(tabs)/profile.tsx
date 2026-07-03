@@ -10,6 +10,7 @@ import {
   Linking,
   ActivityIndicator,
 } from "react-native";
+import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -23,10 +24,18 @@ import { api } from "@/src/api/client";
 export default function ProfileScreen() {
   const { user, logout, token, refresh } = useAuth();
   const { t, lang, setLang } = useI18n();
+  const router = useRouter();
   const [showLang, setShowLang] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showContact, setShowContact] = useState(false);
   const [busyPay, setBusyPay] = useState(false);
+
+  const handleLogout = async () => {
+    // Navigate FIRST while user is still present — tabs unmount cleanly.
+    router.replace("/");
+    // Then clear state so background fetches short-circuit.
+    await logout();
+  };
 
   const initials = ((user?.name || user?.email || "N")[0] || "N").toUpperCase();
 
@@ -148,7 +157,7 @@ export default function ProfileScreen() {
             icon="log-out-outline"
             label={t("logout")}
             danger
-            onPress={logout}
+            onPress={handleLogout}
           />
         </View>
 

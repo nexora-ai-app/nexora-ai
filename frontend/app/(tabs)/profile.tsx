@@ -7,7 +7,6 @@ import {
   Pressable,
   Modal,
   Platform,
-  Linking,
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -26,8 +25,6 @@ export default function ProfileScreen() {
   const { t, lang, setLang } = useI18n();
   const router = useRouter();
   const [showLang, setShowLang] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
-  const [showContact, setShowContact] = useState(false);
   const [busyPay, setBusyPay] = useState(false);
 
   const handleLogout = async () => {
@@ -144,13 +141,31 @@ export default function ProfileScreen() {
             testID="row-help"
             icon="help-circle-outline"
             label={t("help")}
-            onPress={() => setShowHelp(true)}
+            onPress={() => router.push("/support")}
+          />
+          <Row
+            testID="row-about"
+            icon="information-circle-outline"
+            label="Sobre"
+            onPress={() => router.push("/about")}
+          />
+          <Row
+            testID="row-privacy"
+            icon="shield-checkmark-outline"
+            label="Privacidade"
+            onPress={() => router.push("/legal/privacy")}
+          />
+          <Row
+            testID="row-terms"
+            icon="document-text-outline"
+            label="Termos"
+            onPress={() => router.push("/legal/terms")}
           />
           <Row
             testID="row-contact"
             icon="mail-outline"
             label={t("contact")}
-            onPress={() => setShowContact(true)}
+            onPress={() => router.push("/support")}
           />
           <Row
             testID="row-logout"
@@ -184,44 +199,6 @@ export default function ProfileScreen() {
                 {lang === l.code && <Ionicons name="checkmark" size={20} color={Theme.colors.brand} />}
               </Pressable>
             ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* Help modal */}
-      <Modal transparent visible={showHelp} animationType="fade" onRequestClose={() => setShowHelp(false)}>
-        <Pressable style={styles.modalScrim} onPress={() => setShowHelp(false)}>
-          <Pressable style={styles.modalCard} onPress={() => {}}>
-            <Text style={styles.modalTitle}>{t("help")}</Text>
-            <Text style={styles.helpText}>
-              • Use a aba <Text style={styles.b}>AI Chat</Text> para conversar com o Nexora sobre qualquer coisa relacionada ao seu negócio.{"\n\n"}
-              • Na aba <Text style={styles.b}>Ferramentas</Text>, escolha um gerador (produtos, anúncios, e-mails, hashtags, posts sociais, marketing…) e descreva o que precisa.{"\n\n"}
-              • Todo o histórico é salvo automaticamente e disponível na aba <Text style={styles.b}>Histórico</Text>.{"\n\n"}
-              • Assine <Text style={styles.b}>Premium</Text> para desbloquear uso ilimitado.
-            </Text>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* Contact modal */}
-      <Modal transparent visible={showContact} animationType="fade" onRequestClose={() => setShowContact(false)}>
-        <Pressable style={styles.modalScrim} onPress={() => setShowContact(false)}>
-          <Pressable style={styles.modalCard} onPress={() => {}}>
-            <Text style={styles.modalTitle}>{t("contact")}</Text>
-            <Pressable
-              style={styles.contactRow}
-              onPress={() => Linking.openURL("mailto:support@nexora.ai")}
-            >
-              <Ionicons name="mail-outline" size={20} color={Theme.colors.brand} />
-              <Text style={styles.contactText}>support@nexora.ai</Text>
-            </Pressable>
-            <Pressable
-              style={styles.contactRow}
-              onPress={() => Linking.openURL("https://nexora.ai")}
-            >
-              <Ionicons name="globe-outline" size={20} color={Theme.colors.brand} />
-              <Text style={styles.contactText}>nexora.ai</Text>
-            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>

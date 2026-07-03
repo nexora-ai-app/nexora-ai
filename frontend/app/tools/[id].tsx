@@ -31,6 +31,7 @@ export default function ToolRunner() {
   const [output, setOutput] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!tool) {
     return (
@@ -51,6 +52,7 @@ export default function ToolRunner() {
   const run = async () => {
     if (!text.trim() || busy) return;
     setBusy(true);
+    setError(null);
     setOutput("");
     try {
       const targetLanguage = LANG_LABELS[lng] || "English";
@@ -65,9 +67,20 @@ export default function ToolRunner() {
         },
         token
       );
-      setOutput(res.output);
+      if (!res.output || !res.output.trim()) {
+        setError("Resposta vazia da IA. Toque em Tentar novamente.");
+      } else {
+        setOutput(res.output);
+      }
     } catch (e: any) {
-      setOutput(`⚠️ ${e.message || e}`);
+      const msg = e?.message || String(e);
+      setError(
+        msg.includes("Network") || msg.includes("Failed to fetch")
+          ? "Sem conexão. Verifique sua internet e tente novamente."
+          : msg.includes("401")
+          ? "Sessão expirada. Faça login novamente."
+          : msg
+      );
     } finally {
       setBusy(false);
     }
@@ -141,6 +154,20 @@ export default function ToolRunner() {
               </>
             )}
           </Pressable>
+
+          {error ? (
+            <View style={styles.errorCard} testID="tool-error">
+              <View style={styles.errorHeader}>
+                <Ionicons name="warning-outline" size={16} color={Theme.colors.error} />
+                <Text style={styles.errorTitle}>Ocorreu um erro</Text>
+              </View>
+              <Text style={styles.errorText}>{error}</Text>
+              <Pressable testID="tool-retry" style={styles.retryBtn} onPress={run} disabled={busy}>
+                <Ionicons name="refresh-outline" size={14} color={Theme.colors.brand} />
+                <Text style={styles.retryText}>Tentar novamente</Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           {output ? (
             <View style={styles.outputCard}>

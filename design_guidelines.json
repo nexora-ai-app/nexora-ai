@@ -1,0 +1,175 @@
+{
+  "app_name": "Nexora AI",
+  "personality": "Fusion: 7 Dark-First Utility structure with 6 Glass / Luxe surfaces",
+  "personality_one_liner": "A high-performance, command-center aesthetic wrapped in cinematic glass, designed for premium business execution.",
+  "color": {
+    "surface": "#09090B",
+    "onSurface": "#FAFAFA",
+    "surfaceSecondary": "#18181B",
+    "onSurfaceSecondary": "#A1A1AA",
+    "surfaceTertiary": "#27272A",
+    "onSurfaceTertiary": "#D4D4D8",
+    "surfaceInverse": "#FFFFFF",
+    "onSurfaceInverse": "#09090B",
+    "brand": "#0066FF",
+    "brandPrimary": "#0066FF",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#1D4ED8",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#1E3A8A",
+    "onBrandTertiary": "#93C5FD",
+    "success": "#10B981",
+    "onSuccess": "#022C22",
+    "warning": "#F59E0B",
+    "onWarning": "#451A03",
+    "error": "#EF4444",
+    "onError": "#450A0A",
+    "info": "#3B82F6",
+    "onInfo": "#EFF6FF",
+    "border": "#27272A",
+    "borderStrong": "#3F3F46",
+    "divider": "#27272A"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Geist",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous spacing for premium feel. Never cramp cards. Maintain 'md' gap in grids and 'xl' padding at screen roots.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 16,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Use glass for the bottom tab bar.",
+      "Use glass on the sticky top header when content scrolls beneath.",
+      "Use frosted glass overlays on the 'Premium Plan' promotional card."
+    ],
+    "dont's": [
+      "Do not use glass on standard tool grid cards or form inputs.",
+      "Do not layer multiple glass surfaces on top of each other."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Welcome",
+      "purpose": "Introduce the premium AI capabilities and prompt login/signup.",
+      "states": {
+        "loading": "Centered brand-colored spinner.",
+        "empty": "N/A",
+        "error": "Standard alert toast."
+      },
+      "layout": "Full-bleed background image with a vertical dark gradient scrim (0% transparent top to 90% surface at bottom). Massive display typography ('Bem-vindo ao Nexora AI'). Social login buttons stacked at the bottom (Google, Apple, Email), fully rounded (pill)."
+    },
+    {
+      "name": "Home",
+      "purpose": "Dashboard providing quick access to AI Chat, recent history, and a summary of tool usage.",
+      "states": {
+        "loading": "Skeleton loaders for recent items.",
+        "empty": "Illustration of a workspace, prompting the user to start their first AI task.",
+        "error": "Error boundary with a retry button."
+      },
+      "layout": "Glass header with user greeting. 'Quick Start' section showing the primary AI Chat entry point (accented in electric blue). A horizontal scroll of 'Recent Activity' cards. Generous 'xl' outer padding."
+    },
+    {
+      "name": "AI Chat",
+      "purpose": "ChatGPT-like conversational interface for unrestricted AI assistance.",
+      "states": {
+        "loading": "Pulsing 'Nexora is thinking...' indicator.",
+        "empty": "Centered branding and suggested prompt chips (e.g., 'Write a Shopify description').",
+        "error": "Inline error bubble with 'Tap to retry'."
+      },
+      "layout": "Stack layout. Scrollable message list. User bubbles are 'surfaceTertiary' with 'onSurface' text. AI bubbles are either transparent with the Nexora icon or subtly tinted 'brandTertiary'. Bottom sticky input field using 'KeyboardAvoidingView', containing an electric blue send button."
+    },
+    {
+      "name": "Tools",
+      "purpose": "A grid catalog of 10 specific AI generators for entrepreneurs.",
+      "states": {
+        "loading": "Grid of skeleton cards.",
+        "empty": "N/A",
+        "error": "Full screen error state."
+      },
+      "layout": "2-column grid (`flexWrap: 'wrap'`, `justifyContent: 'space-between'`, `gap: md`). Each card is 'surfaceSecondary' with an 'md' radius. Inside each card: a tinted icon container ('brandTertiary' background, 'brandPrimary' icon), followed by a bold title and a muted subtitle."
+    },
+    {
+      "name": "History",
+      "purpose": "Archive of past tool outputs and chat sessions.",
+      "states": {
+        "loading": "List skeleton.",
+        "empty": "Minimalist icon with 'No history yet. Generate your first copy.'",
+        "error": "Standard retry state."
+      },
+      "layout": "Single-column list view. Each row has a leading icon denoting the tool used, a title, timestamp, and a trailing chevron. Tappable height minimum 56pt. Separated by 'divider' color."
+    },
+    {
+      "name": "Profile",
+      "purpose": "Manage user settings, language (PT/EN/ES/FR/DE), and subscription.",
+      "states": {
+        "loading": "N/A",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Top section features the user's avatar and email. Followed by a prominent 'Premium Plan' card using a subtle 'brandPrimary' gradient and glassmorphism to look expensive. Settings options (Language, Help, Contact) follow as a grouped list on 'surfaceSecondary'."
+    }
+  ],
+  "images": {
+    "welcome_hero": {
+      "url": "https://images.unsplash.com/photo-1597773150796-e5c14ebecbf5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njd8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRhcmslMjBlbGVjdHJpYyUyMGJsdWUlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc4Mjk2OTc0OXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Abstract dark electric blue minimal background"
+    },
+    "profile_header": {
+      "url": "https://images.pexels.com/photos/10949676/pexels-photo-10949676.jpeg",
+      "alt": "Modern minimal workspace dark aesthetic"
+    }
+  },
+  "haptics": {
+    "events": {
+      "primary_button_press": "impactLight",
+      "tab_change": "selection",
+      "chat_send": "impactMedium",
+      "tool_card_tap": "impactLight",
+      "success_action": "notificationSuccess"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the Dark-First Utility + Glass Luxe aesthetic. Pure black/dark gray backgrounds ('surface': '#09090B') with sharp Electric Blue ('#0066FF') accents.",
+    "The primary requested language is Portuguese for UI text (e.g., 'Bem-vindo ao Nexora AI'), but ensure the app includes a multi-language switcher in Profile for PT, EN, ES, FR, DE.",
+    "On the Welcome screen, layer the 'welcome_hero' image with a strict vertical gradient scrim fading to pure '#09090B' at the bottom. Position the login CTA and text over this darkest area.",
+    "Implement the 10 specified tools in the Tools grid (Product Description, Ads, Title, Email, Translator, Hashtag, IG Post, FB Post, TikTok Script, Marketing Planner). Use unique Phosphor icons for each.",
+    "Ensure 'rounded buttons' requested by the user are implemented via the 'pill' (999) radius token for primary CTAs, while standard cards use 'lg' (16) to avoid the UI feeling like a bubble."
+  ]
+}

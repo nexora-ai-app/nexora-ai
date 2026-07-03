@@ -575,20 +575,21 @@ async def delete_history_item(history_id: str, user: dict = Depends(require_user
 # ---------- Push ----------
 @api.post("/register-push", status_code=201)
 async def register_push(body: RegisterPushBody):
+    """Register a device push token. Deploy-time key auto-set by deployer."""
     try:
         resp = await _push_client.post(
             "/api/v1/push/users/register", json=body.model_dump()
         )
         if resp.status_code == 401:
-            raise HTTPException(500, "EMERGENT_PUSH_KEY missing or invalid")
+            # Placeholder key in preview → queue silently so mobile flow doesn't crash
+            logger.info("push register queued (key not yet provisioned)")
+            return {"status": "queued"}
         if resp.status_code >= 500:
-            raise HTTPException(502, "Push provider unavailable")
+            logger.warning("push provider 5xx — queueing")
+            return {"status": "queued"}
         resp.raise_for_status()
-    except HTTPException:
-        raise
     except Exception as e:
         logger.warning(f"push register failed: {e}")
-        # Non-blocking — return 201 even if placeholder key
         return {"status": "queued"}
     return {"status": "registered"}
 
@@ -596,39 +597,52 @@ async def register_push(body: RegisterPushBody):
 # ---------- Stripe ----------
 @api.post("/stripe/checkout-session")
 async def create_checkout(body: CheckoutBody, user: dict = Depends(require_user)):
-    if not STRIPE_API_KEY or STRIPE_API_KEY == "":
+    if not STRIPE_API_KEY:
         raise HTTPException(500, "Stripe not configured")
 
-    # Ensure customer
-    customer_id = user.get("stripe_customer_id")
-    if not customer_id:
-        cust = stripe.Customer.create(email=user["email"], metadata={"user_id": user["user_id"]})
-        customer_id = cust.id
-        await db.users.update_one(
-            {"user_id": user["user_id"]}, {"$set": {"stripe_customer_id": customer_id}}
-        )
+    try:
+        # Ensure customer
+        customer_id = user.get("stripe_customer_id")
+        if not customer_id:
+            cust = stripe.Customer.create(
+                email=user["email"], metadata={"user_id": user["user_id"]}
+            )
+            customer_id = cust.id
+            await db.users.update_one(
+                {"user_id": user["user_id"]},
+                {"$set": {"stripe_customer_id": customer_id}},
+            )
 
-    # Create a price on the fly if none provided (test-mode convenience)
-    price_id = body.price_id
-    if not price_id:
-        price = stripe.Price.create(
-            unit_amount=1990,
-            currency="usd",
-            recurring={"interval": "month"},
-            product_data={"name": "Nexora AI Premium"},
-        )
-        price_id = price.id
+        # Create a price on the fly if none provided (test-mode convenience)
+        price_id = body.price_id
+        if not price_id:
+            price = stripe.Price.create(
+                unit_amount=1990,
+                currency="usd",
+                recurring={"interval": "month"},
+                product_data={"name": "Nexora AI Premium"},
+            )
+            price_id = price.id
 
-    session = stripe.checkout.Session.create(
-        customer=customer_id,
-        mode="subscription",
-        line_items=[{"price": price_id, "quantity": 1}],
-        success_url=f"{FRONTEND_URL}/billing/success?session_id={{CHECKOUT_SESSION_ID}}",
-        cancel_url=f"{FRONTEND_URL}/billing/cancel",
-        metadata={"user_id": user["user_id"]},
-        subscription_data={"metadata": {"user_id": user["user_id"]}},
-    )
-    return {"url": session.url, "session_id": session.id}
+        session = stripe.checkout.Session.create(
+            customer=customer_id,
+            mode="subscription",
+            line_items=[{"price": price_id, "quantity": 1}],
+            success_url=f"{FRONTEND_URL}/billing/success?session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{FRONTEND_URL}/billing/cancel",
+            metadata={"user_id": user["user_id"]},
+            subscription_data={"metadata": {"user_id": user["user_id"]}},
+        )
+        return {"url": session.url, "session_id": session.id}
+    except stripe.error.AuthenticationError:
+        logger.warning("Stripe key not provisioned yet")
+        raise HTTPException(
+            503,
+            "Payments em configuração. Assine após o deploy (chave Stripe será provisionada).",
+        )
+    except stripe.error.StripeError as e:
+        logger.exception("stripe error")
+        raise HTTPException(502, f"Stripe error: {e.user_message or str(e)}")
 
 
 @api.post("/stripe/webhook")

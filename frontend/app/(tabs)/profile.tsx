@@ -83,12 +83,10 @@ export default function ProfileScreen() {
               {user?.premium_active ? t("premium_active") : t("premium_plan")}
             </Text>
             <Text style={styles.premiumTitle}>
-              {user?.premium_active ? "✨ Nexora Premium" : "Desbloqueie tudo"}
+              {user?.premium_active ? t("premium_active_title") : t("premium_title")}
             </Text>
             <Text style={styles.premiumDesc}>
-              {user?.premium_active
-                ? "Você tem acesso a todas as ferramentas de IA."
-                : "Uso ilimitado de todas as 10 ferramentas de IA + chat prioritário."}
+              {user?.premium_active ? t("premium_desc_active") : t("premium_desc_free")}
             </Text>
             {!user?.premium_active && (
               <Pressable
@@ -118,7 +116,7 @@ export default function ProfileScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.freeTitle}>{t("free_plan")}</Text>
-              <Text style={styles.freeDesc}>Você está no plano gratuito com uso limitado.</Text>
+              <Text style={styles.freeDesc}>{t("free_desc")}</Text>
             </View>
           </View>
         )}

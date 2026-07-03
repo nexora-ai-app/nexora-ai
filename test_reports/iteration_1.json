@@ -1,0 +1,44 @@
+{
+  "summary": "Nexora AI MVP tested end-to-end. Backend: 25/27 pytest passed (92.6%). All auth flows (signup/login/me/logout), unauth 401s, chat SSE streaming (meta/delta/done), all 10 tools generating real output, history list/delete work and _id excluded. Two backend failures: (1) POST /api/register-push returns 500 'EMERGENT_PUSH_KEY missing or invalid' instead of the spec-allowed 201 queued; (2) POST /api/stripe/checkout-session returns 500 because STRIPE_API_KEY='sk_test_emergent' is not a valid Stripe key (AuthenticationError). Frontend (mobile viewport 390x844): welcome screen with PT title 'Bem-vindo ao Nexora AI' + Começar renders correctly, signup navigates to /(tabs), 5 tabs (Início/Chat/Ferramentas/Histórico/Perfil) render, home shows greeting + Quick Start GPT-5.2 gradient card + tool grid, all 10 tool cards visible & tool runner produces AI output with Copy button, chat streams live AI response, history lists both conversations and tool runs, profile shows user email/Premium gradient/Language/Help/Contact/Logout, language switch to English updates tab labels ('Home','Chat','Tools','History','Profile'), logout returns to welcome. Minor i18n gap: some PT strings on Profile card body remain untranslated when switching to EN.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/stripe/checkout-session", "issue": "Returns 500 - stripe._error.AuthenticationError: Invalid API Key provided: sk_test_****gent. STRIPE_API_KEY='sk_test_emergent' in backend/.env is not a real Stripe test key. Replace with a real sk_test_... key from Stripe test dashboard.", "priority": "CRITICAL"},
+      {"endpoint": "POST /api/register-push", "issue": "Returns 500 with 'EMERGENT_PUSH_KEY missing or invalid' when EMERGENT_PUSH_KEY is the placeholder. Spec allows either 201 registered or 201 queued. In server.py line 582-583, on 401 from push provider the code raises HTTPException(500) which prevents falling through to the 'queued' fallback. Fix: on 401, log warning and return {'status':'queued'} with 201 (i.e. treat placeholder key as non-blocking) instead of raising 500.", "priority": "HIGH"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Profile (English mode)", "issues": ["Some strings remain in Portuguese after switching language to EN: Premium card body 'Desbloqueie tudo' + 'Uso ilimitado de todas as 10 ferramentas de IA + chat prioritário', Free plan body 'Você está no plano gratuito com uso limitado', and Subscribe button label. Only settings row labels and tab labels translate. Add i18n keys for these Profile body strings."]}
+    ],
+    "react_native_issues": [
+      {"component": "Pressable (multiple)", "issue": "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents' emitted by react-native-web. Non-blocking but should be addressed by migrating to style.pointerEvents. Likely triggered from a library (react-native-safe-area-context / gesture handler). Reference: browser console during signup flow."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_nexora_backend.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Replace STRIPE_API_KEY in /app/backend/.env with a real Stripe test-mode secret key (sk_test_...) so /api/stripe/checkout-session can create Customer + Price + Session.",
+    "Fix /api/register-push in server.py: on 401 from Emergent push provider, log warning and return {'status':'queued'} 201 instead of raising HTTPException(500). This aligns with spec ('registered or queued both OK') and keeps signup non-blocking when EMERGENT_PUSH_KEY is placeholder.",
+    "Add i18n coverage for Profile screen strings: premium card title/subtitle, free plan subtitle, subscribe button label — currently hardcoded in Portuguese.",
+    "Investigate 'props.pointerEvents is deprecated' RN-web warning (safe to defer)."
+  ],
+  "critical_code_review_comments": [
+    "server.py register_push: raising 500 when the provider returns 401 contradicts the endpoint's 'non-blocking' comment and the product spec that allows 'queued' fallback. Change the 401 branch to also return queued.",
+    "server.py chat_send: chat.stream_message exceptions inside the async generator will be swallowed and only emitted as an SSE 'error' event, and the assistant message will still be persisted with the collected (possibly empty) content. Acceptable for MVP but consider skipping DB insert on empty output."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_nexora_backend.py (new)",
+    "/app/test_reports/iteration_1.json (new)"
+  ],
+  "success_rate": {"backend": "92.6% (25/27)", "frontend": "100% of tested flows"},
+  "seed_data_creation": "Signup created ephemeral users test_<uuid>@nexora.ai and e2e2_<epoch>@nexora.ai during tests. Some tool_history + conversations left in DB for these users (small footprint).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend base: https://nexora-ai-33.preview.emergentagent.com/api. Run: pytest /app/backend/tests/test_nexora_backend.py -v (~90s incl. all 10 tool LLM calls). Use EXPO_PUBLIC_BACKEND_URL (not EXPO_BACKEND_URL) - only EXPO_PUBLIC_BACKEND_URL exists in /app/frontend/.env. Tab bar has no testIDs (Tabs from expo-router); select tabs via visible text: 'Início/Home', 'Chat', 'Ferramentas/Tools', 'Histórico/History', 'Perfil/Profile'. Tool runner: testIDs are tool-input, tool-lang-<code>, tool-run-btn, tool-output, tool-copy. Chat send button is testID='chat-send' (not chat-send-btn). Profile rows: row-language, row-help, row-contact, row-logout, subscribe-btn. Language modal options: lang-pt/en/es/fr/de.",
+  "rca_of_issue": "Stripe 500: STRIPE_API_KEY='sk_test_emergent' is a literal placeholder string, Stripe SDK rejects it on first Customer.create call → AuthenticationError → uncaught → FastAPI 500. Mitigation: provision real Stripe test key. Push 500: server.py register_push line 582-583 raises HTTPException(500) when provider returns 401 (which the placeholder EMERGENT_PUSH_KEY triggers). The subsequent except-Exception→queued fallback is unreachable because HTTPException is re-raised. Mitigation: treat 401 as non-blocking (log + return queued 201) so signup doesn't get blocked in preview envs without a real push key."
+}

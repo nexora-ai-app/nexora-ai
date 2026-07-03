@@ -1,0 +1,32 @@
+{
+  "summary": "Translator bug fix VERIFIED end-to-end. Backend pytest: 8/8 PASS (Portuguese, English, Spanish, French, German each return non-empty translated output via POST /api/tools/run with tool_id='translator'; history persistence confirmed via GET /api/history; regression on hashtag_generator + product_description also passes). Frontend (mobile viewport 390x844): logged in as testuser@nexora.ai, opened /tools/translator, all 5 language chips render on TWO wrapping rows (pt/en/es at y=273, fr/de at y=314) — no horizontal scroll, no clipping. Tapped each chip in sequence with source PT text and confirmed correct translated output rendered in tool-output card: PT='Olá, este é um teste de tradução.' → EN='Hello, this is a translation test.' → ES='Hola, esta es una prueba de traducción.' → FR='Bonjour, ceci est un test de traduction.' → DE='Hallo, dies ist ein Übersetzungstest.'. Prior EN/ES/FR empty-output bug is fully fixed. Language string sent to backend is now the plain English name ('English','Spanish','French') per LANG_LABELS mapping in tools/[id].tsx with 'English' fallback.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_translator_fix.py",
+    "/app/test_reports/pytest/translator_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py line 501 default language fallback is still 'português' (accented lowercase). Not an active issue because frontend now always sends one of the 5 canonical English names, but consider aligning the default to 'Portuguese' for consistency.",
+    "tools/[id].tsx LANG_LABELS is duplicated as a local const — could be exported from src/i18n/translations.ts alongside LANGUAGES to keep the source of truth in one place."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_translator_fix.py (new)",
+    "/app/test_reports/iteration_2.json (new)"
+  ],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "100% (5/5 languages)"},
+  "seed_data_creation": "5 translator entries + 2 regression entries (hashtag_generator, product_description) inserted into tool_history for testuser@nexora.ai. Minimal footprint.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Translator regression suite lives at /app/backend/tests/test_translator_fix.py — parametrized over the 5 canonical language strings ['Portuguese','English','Spanish','French','German']. Run: EXPO_PUBLIC_BACKEND_URL=<url> pytest backend/tests/test_translator_fix.py -v. Frontend chip layout is now flex-wrap in styles.langRow (tools/[id].tsx), all 5 chips are always visible on 390-wide viewport (3+2 rows). Login flow for UI tests: goto /, click [data-testid='get-started-btn'], fill [data-testid='auth-email-input'] + [data-testid='auth-password-input'], click [data-testid='auth-submit-btn'], then navigate to /tools/<tool_id>.",
+  "rca_of_issue": "ROOT CAUSE (previous bug): The frontend was sending accented lowercase language names ('português','español','français') into the {language} slot of the translator prompt. GPT-5.2 sometimes interpreted 'português' as a request to keep the text in Portuguese (source == target no-op) and returned empty/near-empty output for ES/FR while still producing content for PT (identity) and DE (unambiguous). Additionally, the horizontal ScrollView chip row could clip the EN chip off-screen on narrower viewports, so users tapped Gerar with the wrong language selected. FIX (verified): (1) tools/[id].tsx: LANG_LABELS maps codes to plain English names {pt:'Portuguese', en:'English', es:'Spanish', fr:'French', de:'German'} with `LANG_LABELS[lng] || 'English'` fallback; (2) styles.langRow changed to flexDirection:'row' + flexWrap:'wrap' + gap:8 so all 5 chips render without horizontal scroll; (3) translator system prompt hardened to output only the translation. VERIFICATION: 8/8 backend tests pass and UI end-to-end run produced correct translated output for all 5 target languages."
+}

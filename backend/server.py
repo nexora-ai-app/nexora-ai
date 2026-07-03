@@ -471,7 +471,7 @@ TOOL_PROMPTS = {
     "ads_generator": "Create 5 high-converting ad copy variations in {language} for the following. Each with headline, primary text, and CTA. Product/offer: {input}",
     "title_creator": "Generate 10 catchy, SEO-optimized titles in {language} for: {input}",
     "email_generator": "Write a professional marketing email in {language} with subject, preview, and body. Purpose: {input}",
-    "translator": "Translate the following text to {language}. Keep tone and formatting. Text: {input}",
+    "translator": "You are a professional translator. Translate the following text to {language}. Output ONLY the translation, no explanations, no source text, no notes. Preserve tone and formatting. Text to translate:\n\n{input}",
     "hashtag_generator": "Generate 30 optimized hashtags (mix of high, medium, and niche volume) for: {input}. Group them into 3 sets of 10.",
     "instagram_post": "Create an engaging Instagram post caption in {language} with hook, story, CTA, and hashtags. Topic: {input}",
     "facebook_post": "Create an engaging Facebook post in {language} that drives engagement. Include hook and CTA. Topic: {input}",

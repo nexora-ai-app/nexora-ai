@@ -40,8 +40,12 @@ export default function ToolRunner() {
     );
   }
 
-  const langLabel: Record<string, string> = {
-    pt: "português", en: "english", es: "español", fr: "français", de: "deutsch",
+  const LANG_LABELS: Record<string, string> = {
+    pt: "Portuguese",
+    en: "English",
+    es: "Spanish",
+    fr: "French",
+    de: "German",
   };
 
   const run = async () => {
@@ -49,13 +53,14 @@ export default function ToolRunner() {
     setBusy(true);
     setOutput("");
     try {
+      const targetLanguage = LANG_LABELS[lng] || "English";
       const res = await api<{ output: string }>(
         "/tools/run",
         {
           method: "POST",
           body: JSON.stringify({
             tool_id: tool.id,
-            inputs: { text: text.trim(), language: langLabel[lng] },
+            inputs: { text: text.trim(), language: targetLanguage },
           }),
         },
         token
@@ -105,20 +110,21 @@ export default function ToolRunner() {
           />
 
           <Text style={styles.label}>{t("language")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <View style={styles.langRow}>
             {LANGUAGES.map((l) => (
               <Pressable
                 key={l.code}
                 testID={`tool-lang-${l.code}`}
                 style={[styles.chip, lng === l.code && styles.chipActive]}
                 onPress={() => setLng(l.code)}
+                hitSlop={8}
               >
                 <Text style={[styles.chipText, lng === l.code && styles.chipTextActive]}>
                   {l.flag} {l.label}
                 </Text>
               </Pressable>
             ))}
-          </ScrollView>
+          </View>
 
           <Pressable
             testID="tool-run-btn"
@@ -195,6 +201,11 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.surfaceSecondary,
     borderWidth: 1, borderColor: Theme.colors.border,
     flexShrink: 0,
+  },
+  langRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
   },
   chipActive: { backgroundColor: Theme.colors.brandTint, borderColor: Theme.colors.brand },
   chipText: { color: Theme.colors.onSurfaceMuted, fontSize: 13, fontWeight: "600" },
